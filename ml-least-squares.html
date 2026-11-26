@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#050505" />
+    <title>Finding a square in noise with least squares — Erika Goh</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+      .article-body figure {
+        margin: 2rem 0;
+        max-width: 820px;
+      }
+      .article-body figure svg {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
+      .article-body figure img {
+        width: 100%;
+        height: auto;
+        display: block;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--bg-elev);
+      }
+      .article-body figcaption {
+        font-family: "JetBrains Mono", ui-monospace, monospace;
+        font-size: 0.72rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text-3);
+        margin-top: 0.6rem;
+      }
+      .fig-duo {
+        display: grid;
+        gap: 1rem;
+        grid-template-columns: 1fr;
+      }
+      @media (min-width: 620px) {
+        .fig-duo {
+          grid-template-columns: 1fr 1fr;
+          align-items: start;
+        }
+      }
+      .fig-duo img {
+        width: 100%;
+        height: auto;
+        display: block;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--bg-elev);
+      }
+      .drop {
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: rgba(15, 15, 15, 0.5);
+        margin: 1.5rem 0;
+        overflow: hidden;
+      }
+      .drop + .drop {
+        margin-top: 0.9rem;
+      }
+      .drop > summary {
+        cursor: pointer;
+        list-style: none;
+        padding: 0.95rem 1.2rem;
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        font-weight: 500;
+        color: var(--text);
+        font-size: 0.96rem;
+        transition: background 0.25s ease, color 0.25s ease;
+      }
+      .drop > summary::-webkit-details-marker {
+        display: none;
+      }
+      .drop > summary:hover {
+        background: rgba(64, 121, 20, 0.08);
+        color: var(--accent);
+      }
+      .drop > summary .chev {
+        color: var(--accent);
+        font-size: 0.8rem;
+        transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+        flex-shrink: 0;
+      }
+      .drop[open] > summary .chev {
+        transform: rotate(90deg);
+      }
+      .drop > summary .drop-tag {
+        margin-left: auto;
+        font-family: "JetBrains Mono", ui-monospace, monospace;
+        font-size: 0.62rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--text-3);
+      }
+      .drop-body {
+        padding: 0 1.2rem 1.2rem;
+        border-top: 1px solid var(--line);
+      }
+      .drop-body p:first-child {
+        margin-top: 1.1rem;
+      }
+      .drop-body p,
+      .drop-body li {
+        font-size: 0.96rem;
+      }
+      .data-table-wrap {
+        overflow-x: auto;
+        margin: 1.5rem 0;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+      }
+      table.data {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.86rem;
+        min-width: 460px;
+      }
+      table.data th,
+      table.data td {
+        text-align: left;
+        padding: 0.6rem 0.85rem;
+        border-bottom: 1px solid var(--line);
+        color: var(--text-2);
+        vertical-align: top;
+      }
+      table.data thead th {
+        color: var(--text);
+        font-weight: 600;
+        background: rgba(64, 121, 20, 0.08);
+        font-size: 0.78rem;
+      }
+      table.data tbody tr:last-child td {
+        border-bottom: 0;
+      }
+      table.data td.num {
+        font-family: "JetBrains Mono", ui-monospace, monospace;
+        color: var(--text);
+        white-space: nowrap;
+      }
+      table.data tr.total td {
+        color: var(--text);
+        font-weight: 600;
+        background: rgba(255, 255, 255, 0.02);
+      }
+      .skills-inline {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin: 1.25rem 0 1.75rem;
+      }
+      .skills-inline span {
+        font-family: "JetBrains Mono", ui-monospace, monospace;
+        font-size: 0.7rem;
+        letter-spacing: 0.04em;
+        color: var(--text-2);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 0.3rem 0.75rem;
+        background: rgba(64, 121, 20, 0.06);
+      }
+      .eq {
+        font-family: "JetBrains Mono", ui-monospace, monospace;
+        background: rgba(15, 15, 15, 0.7);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 0.9rem 1.1rem;
+        color: var(--text);
+        margin: 1.25rem 0;
+        overflow-x: auto;
+        font-size: 0.9rem;
+      }
+      .pull {
+        border-left: 2px solid var(--accent);
+        padding: 0.4rem 0 0.4rem 1.25rem;
+        margin: 1.5rem 0;
+        color: var(--text-2);
+        font-style: italic;
+        max-width: 720px;
+      }
+      .stat-row {
+        display: grid;
+        gap: 1rem;
+        grid-template-columns: repeat(3, 1fr);
+        margin: 1.75rem 0;
+      }
+      @media (max-width: 560px) {
+        .stat-row { grid-template-columns: 1fr; }
+      }
+      .stat {
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 1.1rem 1.2rem;
+        background: rgba(64, 121, 20, 0.05);
+      }
+      .stat .v {
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: var(--text);
+        letter-spacing: -0.02em;
+      }
+      .stat .k {
+        font-family: "JetBrains Mono", ui-monospace, monospace;
+        font-size: 0.66rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--text-3);
+        margin-top: 0.35rem;
+      }
+      .fig-solo {
+        max-width: 420px;
+        margin: 1rem auto 0;
+      }
+      .fig-solo img {
+        width: 100%;
+        height: auto;
+        display: block;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--bg-elev);
+      }
+      .eq .note {
+        color: var(--text-3);
+        font-size: 0.8rem;
+      }
+      table.data.wide {
+        min-width: 640px;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="treeCanvas" aria-hidden="true"></canvas>
+
+    <main class="content">
+      <div class="content-inner article">
+        <aside class="article-toc" aria-label="Contents">
+          <div class="article-toc-label">contents</div>
+          <ul class="article-toc-list">
+            <li><a href="#setup" data-target="setup">the problem</a></li>
+            <li><a href="#part1" data-target="part1">1800 training images</a></li>
+            <li><a href="#part2" data-target="part2">500 training images</a></li>
+            <li><a href="#rls" data-target="rls">regularization</a></li>
+            <li><a href="#features" data-target="features">feature mapping</a></li>
+            <li><a href="#approx" data-target="approx">linear approximation</a></li>
+            <li><a href="#mle" data-target="mle">roadside testing mle</a></li>
+          </ul>
+        </aside>
+
+        <article class="article-body reveal">
+          <a class="article-back" href="writing.html">
+            <span class="arrow">←</span>
+            <span>Writing</span>
+          </a>
+
+          <h1 class="article-title">
+            Finding a square in noise with least squares
+          </h1>
+          <p class="article-subtitle">
+            Linear regression to predict a square's size and position from noisy
+            30 × 30 images, regularization to tame overfitting, and a hand-built
+            feature map that cuts test error by about 5×. Plus two short
+            derivations.
+          </p>
+          <div class="article-meta">
+            <span>Erika Goh</span>
+            <span>Oct 2026</span>
+            <span>9 min read</span>
+          </div>
+          <hr class="article-divider" />
+
+          <h2 id="setup">The problem</h2>
+          <ul>
+            <li>The dataset has 2200 images of 900 pixels each, with odd side lengths.</li>
+            <li>There are three targets, (s, x, y): side length and centre position. The seed is set to 42.</li>
+            <li>The homogeneous model has no intercept.</li>
+            <li>For the non-homogeneous model, I add a column of ones to Z.</li>
+          </ul>
+
+          <figure>
+            <div class="fig-solo" style="margin-top: 0;">
+              <img src="proj-assets/p5-fig1-input.jpg" alt="Noisy 30 by 30 binary image with a white square at centre (11, 19), side length 21" />
+            </div>
+            <figcaption>Fig 1: Testing example input (image index 3).</figcaption>
+          </figure>
+
+          <div class="stat-row">
+            <div class="stat">
+              <div class="v">21.25</div>
+              <div class="k">Test MSE, unregularized (500 train)</div>
+            </div>
+            <div class="stat">
+              <div class="v">17.07</div>
+              <div class="k">Test MSE, RLS at λ = e<sup>4</sup></div>
+            </div>
+            <div class="stat">
+              <div class="v">3.02</div>
+              <div class="k">Test MSE, RLS on mapped features</div>
+            </div>
+          </div>
+
+          <h2 id="part1">1800 training images</h2>
+          <p>
+            Split: 1800 train, 200 validation, 200 test, λ = 0.
+          </p>
+          <div class="data-table-wrap">
+            <table class="data">
+              <thead><tr><th>Model</th><th>Train MSE</th><th>Validation MSE</th></tr></thead>
+              <tbody>
+                <tr><td>Homogeneous</td><td class="num">10.029</td><td class="num">43.050</td></tr>
+                <tr><td>Non-homogeneous</td><td class="num">3.696</td><td class="num">14.929</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            The non-homogeneous model has better results for validation and
+            training. This is because the homogeneous model has no intercept, and
+            the targets are not close to zero. Using the non-homogeneous model on
+            the test set gives <strong>test MSE = 13.948</strong>. Since the
+            homogeneous model has no bias, it has to account for the non-zero mean
+            through the pixel weights, so its predictions are more sensitive to
+            noise, which produces unreliable results.
+          </p>
+
+          <details class="drop">
+            <summary>
+              <span class="chev">▶</span>
+              Is there overfitting?
+              <span class="drop-tag">analysis</span>
+            </summary>
+            <div class="drop-body">
+              <p>
+                Yes, there is overfitting in both models. The validation MSE is much
+                greater than the training MSE (3.696 train vs. 14.929 validation for
+                non-homogeneous, and 10.029 train vs. 43.050 validation for
+                homogeneous). There are 900 features and only 1800 noisy training
+                samples, so the models can fit some of the noise, which causes the
+                gap between training and validation error. The test MSE (13.948) is
+                close to the non-homogeneous validation MSE, which means the gap is
+                not specific to the validation set.
+              </p>
+            </div>
+          </details>
+
+          <details class="drop">
+            <summary>
+              <span class="chev">▶</span>
+              Example: validation sample 3
+              <span class="drop-tag">data</span>
+            </summary>
+            <div class="drop-body">
+              <div class="data-table-wrap">
+                <table class="data">
+                  <thead><tr><th></th><th>Side length</th><th>x</th><th>y</th></tr></thead>
+                  <tbody>
+                    <tr><td>True</td><td class="num">19</td><td class="num">15</td><td class="num">14</td></tr>
+                    <tr><td>Homogeneous</td><td class="num">16.68</td><td class="num">10.85</td><td class="num">13.20</td></tr>
+                    <tr><td>Non-homogeneous</td><td class="num">16.93</td><td class="num">12.70</td><td class="num">15.08</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p>
+                Both models fall short by approximately 2 pixels when estimating the
+                side length. For this sample, the non-homogeneous model is closer on
+                side length and x, while the homogeneous model is closer on y. One
+                sample is insufficient to compare the models, so I rely on the MSE
+                over the full validation set instead.
+              </p>
+            </div>
+          </details>
+
+          <h2 id="part2">500 training images</h2>
+          <p>
+            Split: 500 train, 1500 validation, 200 test, λ = 0.
+          </p>
+          <div class="data-table-wrap">
+            <table class="data">
+              <thead><tr><th>Model</th><th>Train MSE</th><th>Validation MSE</th></tr></thead>
+              <tbody>
+                <tr><td>Homogeneous</td><td class="num">&lt; 10<sup>−5</sup></td><td class="num">47.803</td></tr>
+                <tr><td>Non-homogeneous</td><td class="num">&lt; 10<sup>−5</sup></td><td class="num">23.832</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Compared with the 1800-image split, there is more overfitting here.
+            The training MSE is essentially zero, while the validation MSE ranges
+            from 24 to 48, so the gap between them is much larger; the
+            non-homogeneous validation MSE rose from 14.929 to 23.832. With only
+            500 samples but 900 features, the model memorizes the training data and
+            its noise exactly, but makes much bigger errors on new images since they
+            won’t carry the same patterns.
+          </p>
+          <p>
+            The non-homogeneous model has the lower validation MSE (23.83 vs.
+            47.80), so I used it on the test set and got
+            <strong>test MSE = 21.253</strong>.
+          </p>
+
+          <details class="drop">
+            <summary>
+              <span class="chev">▶</span>
+              Example: validation sample 3, again
+              <span class="drop-tag">data</span>
+            </summary>
+            <div class="drop-body">
+              <div class="data-table-wrap">
+                <table class="data">
+                  <thead><tr><th></th><th>Side length</th><th>x</th><th>y</th></tr></thead>
+                  <tbody>
+                    <tr><td>True</td><td class="num">19</td><td class="num">15</td><td class="num">14</td></tr>
+                    <tr><td>Homogeneous</td><td class="num">18.02</td><td class="num">16.03</td><td class="num">19.03</td></tr>
+                    <tr><td>Non-homogeneous</td><td class="num">17.87</td><td class="num">14.91</td><td class="num">17.97</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p>
+                Side length and x are close for both models, but y is off by about 5
+                for the homogeneous model and about 4 for the non-homogeneous one.
+                This sample happens to be closer than in the first split, but over
+                the full validation set the results are worse (23.832 vs. 14.929),
+                so one sample can't tell us whether the model improved.
+              </p>
+            </div>
+          </details>
+
+          <h2 id="rls">Regularization</h2>
+          <p>
+            Non-homogeneous regularized least squares (RLS) on the same 500 / 1500 /
+            200 split, testing 14 values λ ∈ {e<sup>−0.5</sup>, e<sup>0</sup>, …,
+            e<sup>6</sup>}.
+          </p>
+          <figure>
+            <img src="proj-assets/p5-fig2-rls-raw.jpg" alt="Training and validation MSE versus lambda on raw pixels; validation MSE dips to a minimum at ln lambda equals 4" />
+            <figcaption>Fig 2: Training MSE increases with λ because a bigger penalty keeps the weights small, so the model can't fit the training noise as closely. Validation MSE dips at first as overfitting drops, reaches a minimum at λ = e<sup>4</sup>, then rises once the model starts to underfit.</figcaption>
+          </figure>
+
+          <div class="data-table-wrap">
+            <table class="data wide">
+              <thead>
+                <tr><th>ln λ</th><th>−0.5</th><th>0</th><th>0.5</th><th>1</th><th>1.5</th><th>2</th><th>2.5</th><th>3</th><th>3.5</th><th>4</th><th>4.5</th><th>5</th><th>5.5</th><th>6</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Train</td><td class="num">.004</td><td class="num">.011</td><td class="num">.028</td><td class="num">.066</td><td class="num">.148</td><td class="num">.314</td><td class="num">.619</td><td class="num">1.14</td><td class="num">1.98</td><td class="num">3.23</td><td class="num">4.99</td><td class="num">7.27</td><td class="num">10.0</td><td class="num">13.1</td></tr>
+                <tr><td>Valid</td><td class="num">23.2</td><td class="num">22.9</td><td class="num">22.4</td><td class="num">21.7</td><td class="num">20.9</td><td class="num">20.0</td><td class="num">19.1</td><td class="num">18.3</td><td class="num">17.9</td><td class="num">17.87</td><td class="num">18.3</td><td class="num">19.2</td><td class="num">20.5</td><td class="num">22.1</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            The best value is <strong>λ = e<sup>4</sup> ≈ 54.6</strong>, which has
+            the lowest validation MSE (17.873). With it I get train MSE = 3.228 and
+            <strong>test MSE = 17.066</strong>, an improvement on the unregularized
+            model (21.25). The test MSE is also closer to the validation MSE, so the
+            result is not specific to the validation set. Broken down, the test MSE
+            is about 1.24 for side length, 25.5 for x and 24.4 for y, so most of the
+            remaining error comes from locating the square.
+          </p>
+
+          <h2 id="features">Feature mapping</h2>
+          <p>
+            I mapped each image from 900 pixels to 360 features, using only the
+            pixel values. Let I ∈ {0, 1}<sup>30×30</sup> be the image.
+          </p>
+          <ol>
+            <li>
+              <strong>Projection profiles:</strong> sum each of the 30 columns and
+              each of the 30 rows, giving P ∈ ℝ<sup>60</sup>.
+            </li>
+            <li>
+              <strong>Hinge features:</strong> for every entry P<sub>j</sub>, add
+              max(P<sub>j</sub> − t, 0) for t ∈ {4, 6, 8, 10, 12}. This gives 300
+              more features, and P is kept.
+            </li>
+          </ol>
+
+          <details class="drop" open>
+            <summary>
+              <span class="chev">▶</span>
+              Why it should beat RLS on raw pixels
+              <span class="drop-tag">rationale</span>
+            </summary>
+            <div class="drop-body">
+              <p>
+                Each profile value sums 30 pixels, so flipped pixels mostly average
+                out and the total stays near its expected value. Rows and columns
+                the square covers have higher profile values, so the square stands
+                out. A background row or column picks up roughly 30 × 0.1 = 3 white
+                pixels from noise, while one that crosses the square has about
+                3 + 0.8s ≥ 7 (for s ≥ 5). Since the hinge terms switch on above the
+                noise level, a linear model can represent where the square is far
+                more easily than from raw pixels.
+              </p>
+              <p>
+                <strong>Data usage:</strong> the mapping uses only pixel values and
+                has no parameters fitted from data, so nothing is learned from the
+                training set. I chose the mapping and λ with validation MSE only and
+                made no choices based on the test set.
+              </p>
+            </div>
+          </details>
+
+          <div class="data-table-wrap">
+            <table class="data">
+              <thead><tr><th>Candidate mapping</th><th>Features</th><th>Best validation MSE</th></tr></thead>
+              <tbody>
+                <tr><td>Raw pixels (RLS above)</td><td class="num">900</td><td class="num">17.87</td></tr>
+                <tr><td>Profiles only</td><td class="num">60</td><td class="num">8.87</td></tr>
+                <tr><td>Profiles and squared profiles</td><td class="num">120</td><td class="num">5.26</td></tr>
+                <tr class="total"><td>Profiles and hinge features (chosen)</td><td class="num">360</td><td class="num">3.44</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p>
+            Using the same split and λ values, I repeated the RLS experiment on the
+            new features.
+          </p>
+          <figure>
+            <img src="proj-assets/p5-fig3-rls-features.jpg" alt="Training and validation MSE versus lambda on the mapped features; validation is lowest at ln lambda equals 3.5" />
+            <figcaption>Fig 3: RLS on the preprocessed features, training and validation MSE vs. λ. Validation MSE is lowest (3.44) at λ = e<sup>3.5</sup>.</figcaption>
+          </figure>
+
+          <div class="data-table-wrap">
+            <table class="data wide">
+              <thead>
+                <tr><th>ln λ</th><th>−0.5</th><th>0</th><th>0.5</th><th>1</th><th>1.5</th><th>2</th><th>2.5</th><th>3</th><th>3.5</th><th>4</th><th>4.5</th><th>5</th><th>5.5</th><th>6</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Train</td><td class="num">.457</td><td class="num">.505</td><td class="num">.564</td><td class="num">.637</td><td class="num">.723</td><td class="num">.825</td><td class="num">.944</td><td class="num">1.08</td><td class="num">1.24</td><td class="num">1.41</td><td class="num">1.60</td><td class="num">1.79</td><td class="num">2.00</td><td class="num">2.23</td></tr>
+                <tr><td>Valid</td><td class="num">5.25</td><td class="num">4.88</td><td class="num">4.54</td><td class="num">4.23</td><td class="num">3.96</td><td class="num">3.74</td><td class="num">3.58</td><td class="num">3.48</td><td class="num">3.44</td><td class="num">3.47</td><td class="num">3.54</td><td class="num">3.63</td><td class="num">3.72</td><td class="num">3.83</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            The best value is <strong>λ = e<sup>3.5</sup> ≈ 33.1</strong>, with
+            validation MSE 3.444. On the test set I get train MSE = 1.236 and
+            <strong>test MSE = 3.021</strong>.
+          </p>
+
+          <div class="data-table-wrap">
+            <table class="data">
+              <thead><tr><th>Model</th><th>Best λ</th><th>Validation MSE</th><th>Test MSE</th></tr></thead>
+              <tbody>
+                <tr><td>RLS, raw pixels</td><td class="num">e<sup>4</sup></td><td class="num">17.87</td><td class="num">17.07</td></tr>
+                <tr class="total"><td>RLS, preprocessed</td><td class="num">e<sup>3.5</sup></td><td class="num">3.44</td><td class="num">3.02</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            The preprocessed model is better on both validation and test MSE, about
+            5× lower (3.44 vs. 17.87 validation, 3.02 vs. 17.07 test). The
+            validation and training curves are closer together, so there is less
+            overfitting, and the model now has 360 features with the noise averaged
+            out rather than 900 features for 500 samples. The test MSE for the
+            position outputs also drops from about 25 to about 4 (x: 3.89, y: 4.99,
+            s: 0.19).
+          </p>
+
+          <h2 id="approx">Best linear approximation of x³ + x²</h2>
+          <p>
+            Let f(x) = x<sup>3</sup> + x<sup>2</sup> and X ∼ Unif[−1, 1]. The moments
+            needed:
+          </p>
+          <div class="eq">E[X] = E[X<sup>3</sup>] = 0,&nbsp;&nbsp; E[X<sup>2</sup>] = 1/3,&nbsp;&nbsp; E[X<sup>4</sup>] = 1/5</div>
+
+          <details class="drop" open>
+            <summary>
+              <span class="chev">▶</span>
+              (a) Least squares
+              <span class="drop-tag">derivation</span>
+            </summary>
+            <div class="drop-body">
+              <p>Minimize</p>
+              <div class="eq">J(a, b) = E[(aX + b − f(X))<sup>2</sup>]</div>
+              <p>Taking partial derivatives and setting them to zero:</p>
+              <div class="eq">
+                a·E[X] + b = E[f(X)]<br />
+                a·E[X<sup>2</sup>] + b·E[X] = E[X·f(X)]
+              </div>
+              <p>
+                The first equation gives b = E[X<sup>3</sup> + X<sup>2</sup>] = 1/3.
+                The second gives a/3 = E[X<sup>4</sup> + X<sup>3</sup>] = 1/5, so
+                a = 3/5. The objective is strictly convex, so this is the unique
+                minimum.
+              </p>
+              <div class="eq">∴ ŷ = (3/5)x + 1/3</div>
+            </div>
+          </details>
+          <details class="drop">
+            <summary>
+              <span class="chev">▶</span>
+              (b) With an a² penalty
+              <span class="drop-tag">derivation</span>
+            </summary>
+            <div class="drop-body">
+              <div class="eq">J(a, b) = E[(aX + b − f(X))<sup>2</sup>] + a<sup>2</sup></div>
+              <p>
+                The derivative with respect to b is the same as in (a), so b = 1/3.
+                Differentiating with respect to a:
+              </p>
+              <div class="eq">
+                0 = E[X(aX + b − f(X))] + a = a/3 − 1/5 + a<br />
+                (4/3)a = 1/5 &nbsp;⟹&nbsp; a = 3/20
+              </div>
+              <p>The objective is strictly convex, so this is the unique minimum.</p>
+              <div class="eq">∴ ŷ = (3/20)x + 1/3</div>
+            </div>
+          </details>
+
+          <h2 id="mle">Roadside cannabis testing: an MLE</h2>
+          <p>
+            Let α be the fraction of people who never use cannabis, and let
+            t<sub>0</sub> ∈ [0, 9] be the time since last use for everyone else. A
+            user tests positive on the first test with probability q, and on the
+            second test (one hour later) with probability r:
+          </p>
+          <div class="eq">q = 1 − t<sub>0</sub>/10,&nbsp;&nbsp; r = q − 1/10</div>
+
+          <details class="drop">
+            <summary>
+              <span class="chev">▶</span>
+              (a) Probability of a positive first test
+              <span class="drop-tag">derivation</span>
+            </summary>
+            <div class="drop-body">
+              <p>Never-users always test negative. Thus,</p>
+              <div class="eq">
+                P(T<sub>1</sub> = 1) = α · 0 + (1 − α)(1 − t<sub>0</sub>/10)<br />
+                ∴ P(T<sub>1</sub> = 1) = (1 − α)(1 − t<sub>0</sub>/10)
+              </div>
+            </div>
+          </details>
+          <details class="drop">
+            <summary>
+              <span class="chev">▶</span>
+              (b) Second test given a positive first
+              <span class="drop-tag">derivation</span>
+            </summary>
+            <div class="drop-body">
+              <p>
+                Since never-users cannot test positive, a driver with a positive
+                first result must be a user. Given this, the test results are
+                independent. Write g(t) = 1 − t/10 for the probability of testing
+                positive t hours after last use.
+              </p>
+              <div class="eq">
+                P(T<sub>2</sub> = 1 | T<sub>1</sub> = 1) = P(T<sub>1</sub> = 1, T<sub>2</sub> = 1) / P(T<sub>1</sub> = 1)<br />
+                = (1 − α) g(t<sub>0</sub>) g(t<sub>0</sub> + 1) / ((1 − α) g(t<sub>0</sub>))<br />
+                = g(t<sub>0</sub> + 1) = 1 − (t<sub>0</sub> + 1)/10<br />
+                ∴ P(T<sub>2</sub> = 1 | T<sub>1</sub> = 1) = (9 − t<sub>0</sub>)/10
+              </div>
+            </div>
+          </details>
+          <details class="drop">
+            <summary>
+              <span class="chev">▶</span>
+              (c) Maximum-likelihood estimates of α and t₀
+              <span class="drop-tag">derivation</span>
+            </summary>
+            <div class="drop-body">
+              <p>
+                Let p be the probability that a randomly chosen driver tests
+                positive on the first test, and r the probability that a user tests
+                positive on the second test:
+              </p>
+              <div class="eq">p = (1 − α)q,&nbsp;&nbsp; r = q − 1/10</div>
+              <p>The likelihood is</p>
+              <div class="eq">
+                L(α, t<sub>0</sub>) = C(n, n<sub>+</sub>) p<sup>n<sub>+</sub></sup>(1 − p)<sup>n − n<sub>+</sub></sup> × C(n<sub>+</sub>, n<sup>*</sup>) r<sup>n<sup>*</sup></sup>(1 − r)<sup>n<sub>+</sub> − n<sup>*</sup></sup>
+              </div>
+              <p>with constraints 0 ≤ p ≤ q and 1/10 ≤ q ≤ 1. Dropping the binomial coefficients, the log-likelihood is</p>
+              <div class="eq">
+                ℓ(p, q) = n<sub>+</sub> log p + (n − n<sub>+</sub>) log(1 − p) + n<sup>*</sup> log(q − 1/10) + (n<sub>+</sub> − n<sup>*</sup>) log(11/10 − q)
+              </div>
+              <p>For 0 &lt; n<sub>+</sub> &lt; n, maximizing each part gives</p>
+              <div class="eq">p<sub>0</sub> = n<sub>+</sub>/n,&nbsp;&nbsp; q<sub>0</sub> = 1/10 + n<sup>*</sup>/n<sub>+</sub></div>
+              <p>
+                If p<sub>0</sub> ≤ q<sub>0</sub> and n<sup>*</sup> ≤ 0.9 n<sub>+</sub>
+                (so that q<sub>0</sub> ≤ 1, i.e. t̂<sub>0</sub> ≥ 0), then p̂ = p<sub>0</sub>
+                and q̂ = q<sub>0</sub>. Since t<sub>0</sub> = 10(1 − q) and α = 1 − p/q:
+              </p>
+              <div class="eq">
+                t̂<sub>0</sub> = 9 − 10n<sup>*</sup>/n<sub>+</sub><br />
+                α̂ = 1 − 10n<sub>+</sub><sup>2</sup> / (n(n<sub>+</sub> + 10n<sup>*</sup>))
+              </div>
+              <p>
+                If n<sup>*</sup> &gt; 0.9 n<sub>+</sub>, then q<sub>0</sub> &gt; 1 is not
+                allowed and the maximum is at the boundary q = 1, so t̂<sub>0</sub> = 0
+                and α̂ = 1 − n<sub>+</sub>/n.
+              </p>
+              <p>
+                If p<sub>0</sub> &gt; q<sub>0</sub>, the estimates above violate the
+                constraint p ≤ q, so they are not feasible. To find q̂, maximize
+              </p>
+              <div class="eq">
+                h(q) = n<sub>+</sub> log q + (n − n<sub>+</sub>) log(1 − q) + n<sup>*</sup> log(q − 1/10) + (n<sub>+</sub> − n<sup>*</sup>) log(11/10 − q)
+              </div>
+              <p>over q ∈ [1/10, 1]. For an interior maximum:</p>
+              <div class="eq">
+                0 = n<sub>+</sub>/q − (n − n<sub>+</sub>)/(1 − q) + n<sup>*</sup>/(q − 1/10) − (n<sub>+</sub> − n<sup>*</sup>)/(11/10 − q)
+              </div>
+              <p>If the maximum occurs at an endpoint:</p>
+              <div class="eq">∴ α̂ = 0,&nbsp;&nbsp; t̂<sub>0</sub> = 10(1 − q̂)</div>
+              <p>
+                Boundary cases: if n<sub>+</sub> = 0, then α̂ = 1 and t<sub>0</sub> is
+                not identifiable from the data. If n<sub>+</sub> = n, then α̂ = 0 and
+                t̂<sub>0</sub> = 0.
+              </p>
+            </div>
+          </details>
+          <details class="drop" open>
+            <summary>
+              <span class="chev">▶</span>
+              (d) Plugging in n = 100, n₊ = 10, n* = 1
+              <span class="drop-tag">result</span>
+            </summary>
+            <div class="drop-body">
+              <div class="eq">p<sub>0</sub> = 10/100 = 0.1,&nbsp;&nbsp; q<sub>0</sub> = 1/10 + 1/10 = 0.2</div>
+              <p>
+                Since p<sub>0</sub> ≤ q<sub>0</sub> and n<sup>*</sup> = 1 ≤ 0.9 n<sub>+</sub>
+                = 9, the estimates from (c) are valid. With t<sub>0</sub> the time
+                (in hours) since last use:
+              </p>
+              <div class="eq">
+                t̂<sub>0</sub> = 9 − 10(1)/10 = 8<br />
+                α̂ = 1 − 10(10)<sup>2</sup> / (100(10 + 10)) = 1/2<br />
+                ∴ α̂ = 1/2,&nbsp;&nbsp; t̂<sub>0</sub> = 8 hours
+              </div>
+            </div>
+          </details>
+
+        </article>
+      </div>
+    </main>
+
+    <script src="main.js"></script>
+  </body>
+</html>

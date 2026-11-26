@@ -44,21 +44,33 @@
 
         <section class="reveal">
           <div class="writing-list">
-            <div class="writing-entry writing-entry--locked" aria-disabled="true">
+            <a class="writing-entry" href="ml-dimensionality-reduction.html">
               <div class="writing-head">
                 <h3 class="writing-title">
-                  How well do LLMs write GPU kernels for Apple Silicon?
-                  <span class="writing-lock">coming soon</span>
+                  Dimensionality reduction and classification on MNIST
                 </h3>
-                <span class="writing-date">Jul 2026</span>
+                <span class="writing-date">Nov 2026</span>
               </div>
               <p class="writing-desc">
-                Every model I tested nails elementwise operations and falls
-                off a cliff the moment the problem requires threadgroup-level
-                coordination. A benchmark, three months of measurements, and
-                one small fine-tune running on Kaggle as I write.
+                PCA and kernel PCA on digits and two concentric circles, then a
+                linear SVM, logistic regression, and a small ReLU network compared
+                head to head. The hidden layer buys two points of test accuracy.
               </p>
-            </div>
+            </a>
+
+            <a class="writing-entry" href="ml-least-squares.html">
+              <div class="writing-head">
+                <h3 class="writing-title">
+                  Finding a square in noise with least squares
+                </h3>
+                <span class="writing-date">Oct 2026</span>
+              </div>
+              <p class="writing-desc">
+                Predicting a square's size and position from noisy pixels:
+                overfitting with 900 features, regularization, and a row/column
+                profile feature map that cuts test error from 17 to 3.
+              </p>
+            </a>
 
             <a class="writing-entry" href="article-1.html">
               <div class="writing-head">
@@ -118,7 +130,7 @@
 
         <footer class="foot">
           <div>© 2026 Erika Goh</div>
-          <div>Last updated 07/17/2026</div>
+          <div>Last updated 11/25/2026</div>
         </footer>
       </div>
     </main>

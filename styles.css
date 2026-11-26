@@ -712,6 +712,10 @@ section {
   height: 20px;
   max-width: 100px;
 }
+.row-brand-mark[src*="solarcar"] {
+  height: 36px;
+  max-width: 60px;
+}
 .row:hover .row-brand-mark {
   opacity: 1;
 }

@@ -1,0 +1,28 @@
+writing.html
+  s_be7e83968a120a::t_9c94e921c1f065 47,50,52,55-57,59-73,133
+styles.css
+  s_be7e83968a120a::t_443b4159911a54 715-718
+ml-least-squares.html
+  s_be7e83968a120a::t_9c94e921c1f065 1-750
+experience.html
+  s_be7e83968a120a::t_443b4159911a54 64-67,70-73,76-79,82-85,90-93,116,121,123-125,128-137,142-144,152-171,310
+ml-dimensionality-reduction.html
+  s_be7e83968a120a::t_9c94e921c1f065 1-284,286-631
+  s_be7e83968a120a::t_b83d33b7ab370c 285
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c10497359ecc22d669a4fc617b8a32c2198a1774",
+  "prompts": {},
+  "sessions": {
+    "s_be7e83968a120a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "65ae2ea9-3d73-4c7e-8192-07784746f31e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "erika-goh <erika_goh@ymail.com>"
+    }
+  }
+}
